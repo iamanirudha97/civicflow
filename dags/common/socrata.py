@@ -1,0 +1,52 @@
+import requests
+
+BASE_URL = "https://data.cityofnewyork.us/resource/erm2-nwe9.json"
+
+
+def fetch_records(
+    start_date: str,
+    end_date: str,
+    app_token: str,
+    page_size: int = 2000
+):
+    headers = {
+        "X-App-Token": app_token
+    }
+
+    offset = 0
+    all_records = []
+
+    while True:
+        params = {
+            "$where": (
+                f"created_date >= '{start_date}' "
+                f"AND created_date < '{end_date}'"
+            ),
+            "$order": "created_date ASC, unique_key ASC",
+            "$limit": page_size,
+            "$offset": offset
+        }
+
+        response = requests.get(
+            BASE_URL,
+            headers=headers,
+            params=params,
+            timeout=60
+        )
+
+        response.raise_for_status()
+        records = response.json()
+
+        print(
+            f"Offset: {offset} | "
+            f"Records received: {len(records)}"
+        )
+
+        all_records.extend(records)
+
+        if len(records) < page_size:
+            break
+
+        offset += page_size
+
+    return all_records
