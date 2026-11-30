@@ -249,3 +249,16 @@ derby.log
 
 # macOS
 .DS_Store
+
+# Additional Terraform exclusions
+tfplan
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Private engineering reports
+/reports/
