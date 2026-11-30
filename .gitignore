@@ -260,5 +260,3 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-# Private engineering reports
-/reports/

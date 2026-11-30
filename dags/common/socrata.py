@@ -50,3 +50,36 @@ def fetch_records(
         offset += page_size
 
     return all_records
+
+
+
+def fetch_record_count(
+    start_date: str,
+    end_date: str,
+    app_token: str
+) -> int:
+
+    headers = {
+        "X-App-Token": app_token
+    }
+
+    params = {
+        "$select": "count(*) AS total",
+        "$where": (
+            f"created_date >= '{start_date}' "
+            f"AND created_date < '{end_date}'"
+        )
+    }
+
+    response = requests.get(
+        BASE_URL,
+        headers=headers,
+        params=params,
+        timeout=60
+    )
+
+    response.raise_for_status()
+
+    result = response.json()
+
+    return int(result[0]["total"])
