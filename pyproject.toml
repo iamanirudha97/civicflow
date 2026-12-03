@@ -15,3 +15,11 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[tool.pyrefly]
+python-interpreter-path = ".venv/bin/python"
+
+[dependency-groups]
+dev = [
+    "apache-airflow==3.3.1",
+]
