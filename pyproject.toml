@@ -18,6 +18,7 @@ package = false
 
 [tool.pyrefly]
 python-interpreter-path = ".venv/bin/python"
+search-path = ["dags"]
 
 [dependency-groups]
 dev = [

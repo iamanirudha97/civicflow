@@ -7,7 +7,9 @@ def fetch_records(
     start_date: str,
     end_date: str,
     app_token: str,
-    page_size: int = 2000
+    page_size: int = 2000,
+    timeout: int = 60,
+    base_url: str = BASE_URL
 ):
     headers = {
         "X-App-Token": app_token
@@ -28,10 +30,10 @@ def fetch_records(
         }
 
         response = requests.get(
-            BASE_URL,
+            base_url,
             headers=headers,
             params=params,
-            timeout=60
+            timeout=timeout
         )
 
         response.raise_for_status()
@@ -56,7 +58,9 @@ def fetch_records(
 def fetch_record_count(
     start_date: str,
     end_date: str,
-    app_token: str
+    app_token: str,
+    timeout: int = 60,
+    base_url: str = BASE_URL
 ) -> int:
 
     headers = {
@@ -72,10 +76,10 @@ def fetch_record_count(
     }
 
     response = requests.get(
-        BASE_URL,
+        base_url,
         headers=headers,
         params=params,
-        timeout=60
+        timeout=timeout
     )
 
     response.raise_for_status()
