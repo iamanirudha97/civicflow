@@ -24,4 +24,5 @@ search-path = ["dags"]
 dev = [
     "apache-airflow==3.3.1",
     "apache-airflow-providers-amazon>=9.41.0",
+    "pyspark==4.0.2",
 ]
