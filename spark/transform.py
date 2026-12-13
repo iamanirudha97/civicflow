@@ -88,3 +88,109 @@ def clean_raw_data(df: DataFrame) -> DataFrame:
     df = convert_coordinates(df)
 
     return df
+
+
+def deduplicate_records(df: DataFrame) -> DataFrame:
+    deduplicated_df = df.distinct()
+
+    conflicting_keys = (
+        deduplicated_df
+        .groupBy("unique_key")
+        .count()
+        .filter(F.col("count") > 1)
+    )
+
+    if conflicting_keys.limit(1).count() > 0:
+        raise ValueError(
+            "Conflicting records found for the same unique_key"
+        )
+
+    return deduplicated_df
+
+
+def normalize_categories(df: DataFrame) -> DataFrame:
+    uppercase_columns = [
+        "agency",
+        "borough",
+        "status",
+        "complaint_type",
+        "open_data_channel_type"
+    ]
+
+    for column in uppercase_columns:
+        df = df.withColumn(
+            column,
+            F.upper(F.trim(F.col(column)))
+        )
+
+    df = df.withColumn(
+        "descriptor",
+        F.trim(F.col("descriptor"))
+    )
+
+    return df
+
+
+def transform_raw_data(df: DataFrame) -> DataFrame:
+    df = clean_raw_data(df)
+    df = normalize_categories(df)
+    df = deduplicate_records(df)
+    df = calculate_resolution_time(df)
+
+    return df
+
+
+def calculate_resolution_time(df: DataFrame) -> DataFrame:
+    duration_hours = (
+        F.unix_micros("closed_date") -
+        F.unix_micros("created_date")
+    ) / 3_600_000_000
+
+    return (
+        df.withColumn(
+            "negative_resolution_time",
+            F.coalesce(duration_hours < 0, F.lit(False))
+        )
+        .withColumn(
+            "closed_without_closed_date",
+            F.coalesce(
+                (F.col("status") == "CLOSED")
+                & F.col("closed_date").isNull(),
+                F.lit(False)
+            )
+        )
+        .withColumn(
+            "resolution_hours",
+            F.when(
+                (F.col("status") == "CLOSED")
+                & (duration_hours >= 0),
+                duration_hours
+            )
+        )
+    )
+
+
+def prepare_silver_data(df: DataFrame) -> DataFrame:
+    return (
+        df.withColumnRenamed(
+            "created_date", "created_timestamp"
+        )
+        .withColumn(
+            "created_date",
+            F.to_date("created_timestamp")
+        )
+    )
+
+
+def write_silver_data(
+    df: DataFrame,
+    output_path: str
+) -> None:
+    (
+        df.write
+        .mode("overwrite")
+        .option("partitionOverwriteMode", "dynamic")
+        .option("compression", "snappy")
+        .partitionBy("created_date")
+        .parquet(output_path)
+    )
