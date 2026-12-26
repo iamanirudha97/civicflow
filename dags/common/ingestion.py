@@ -26,7 +26,7 @@ def ingest_daily_records(
         end_date,
         app_token,
         timeout=timeout,
-        base_url=BASE_URL
+        base_url=base_url
     )
 
     records = fetch_records(
