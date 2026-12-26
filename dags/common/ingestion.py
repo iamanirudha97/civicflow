@@ -33,6 +33,7 @@ def ingest_daily_records(
         start_date,
         end_date,
         app_token,
+        page_size=page_size,
         timeout=timeout,
         base_url=base_url
     )
