@@ -29,14 +29,14 @@ airflow connections add nyc311_soda \
 
 # Pools
 
-| Pool | Slots | Used by | Why |
-|---|---|---|---|
-| `socrata_pool` | 2 | `nyc311_ingest.ingest` | At most 2 parallel API downloads, also during backfills |
-| `emr_pool` | 1 | `nyc311_transform.run_spark` | One EMR job at a time; each job rewrites the rolling trend for the 6 following days |
+| Pool | Slots | Include deferred | Used by | Why |
+|---|---|---|---|---|
+| `socrata_pool` | 2 | no | `nyc311_ingest.ingest` | At most 2 parallel API downloads, also during backfills |
+| `emr_pool` | 1 | **yes** | `nyc311_transform.run_spark` | One EMR job at a time, including while it waits deferred; each job rewrites the rolling trend for the 6 following days |
 
 ```bash
 airflow pools set socrata_pool 2 "Limits concurrent NYC 311 Socrata ingestion tasks"
-airflow pools set emr_pool 1 "One EMR Serverless transform job at a time"
+airflow pools set emr_pool 1 "One EMR Serverless transform job at a time" --include-deferred
 ```
 
 # Variables

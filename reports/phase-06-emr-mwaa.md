@@ -224,3 +224,4 @@ The SSO developer role lacked EMR Serverless, MWAA and `ec2:DescribeAddressesAtt
 | `mwaa/requirements.txt` | Constraint file for Airflow 3.3.1 |
 | `mwaa/variables.example.json`, `mwaa/connections.md` | Documented config, no secrets |
 | `scripts/` (new) | Reproducible deploys and MWAA bootstrap |
+| Phase 7 update: transform `max_active_runs` is now 32 and `emr_pool` counts deferred tasks | `max_active_runs=1` held asset events back during the January backfill; see `reports/phase-07-backfill.md` |
