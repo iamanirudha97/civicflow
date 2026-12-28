@@ -53,7 +53,7 @@ Bucket names contain the account ID. Every doc writes `<acct>`, and sample outpu
 
 ## 5. Known Limitations and Next Steps
 
-- **Quality markers for January:** only 2024-01-10 is published. A manual `nyc311_quality` run with the other 30 dates would publish them (runbook: "Re-run the quality gate").
+- **Quality markers for January:** all 31 days are published. 30 of them came from one manual `nyc311_quality` run (runbook: "Re-run the quality gate"): 30/30 passed all 7 checks in about 2 minutes.
 - **Alerts** go to CloudWatch logs only. Next: a metric filter on `NYC311_ALERT` and an SNS topic.
 - **Terraform state** is local. A team would move it to S3 with locking.
 - **Running cost:** MWAA and NAT bill hourly until `terraform destroy`.

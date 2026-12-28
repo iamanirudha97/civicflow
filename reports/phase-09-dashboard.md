@@ -63,12 +63,12 @@ Agencies with very few requests that day (EDC, DCWP) have a median equal to thei
 | Average per day | 9,266 |
 | Top complaint type | HEAT/HOT WATER, 51,325 |
 | Largest borough | Brooklyn, 91,108 |
-| Days published by the quality gate | 1 / 31 (only 2024-01-10, see Limitations) |
+| Days published by the quality gate | 31 / 31 (2024-01-10 from the Phase 8 test; the other 30 from one manual `nyc311_quality` run on 2026-12-28, all 7 checks passed) |
 | Visual check | Every chart opened and inspected: no clipped or overlapping labels; legends present on charts with two or more series |
 
 ## 5. Known Limitations and Next Steps
 
-- **Quality markers:** only 2024-01-10 has one. The other January days were loaded before `nyc311_quality` existed, so the table shows "Not checked". A manual `nyc311_quality` run with those dates would publish them.
+- **Quality markers:** January was loaded before `nyc311_quality` existed, so 30 days were checked afterwards with one manual run (`dates` parameter). All 31 days now have `_READY.json`. A day without a marker shows "Not checked" in the table.
 - **Hover:** the charts are static images, so there is no hover or filtering; exact values are in the table.
 - **Resolution chart:** it covers one day, not the whole range (CH-01).
 - **Refreshing:** the dashboard is rebuilt by hand; it is not part of the Airflow pipeline.

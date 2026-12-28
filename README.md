@@ -228,7 +228,7 @@ Full details: [`reports/phase-07-backfill.md`](reports/phase-07-backfill.md). Sc
 | Rolling average | Recomputed by hand for 31 days: 31/31 match |
 | Re-running a day (2024-01-03) | Re-backfilled alone, then again inside the full month: all 10 tables identical both times |
 | Scheduled run vs backfill (2026-12-26) | Scheduled output snapshotted, then backfilled: raw byte-for-byte identical, all 10 tables row-for-row identical |
-| Quality gate (Phase 8) | 32/32 real dates pass; 8/8 deliberately broken copies caught; the live backfill of 2024-01-10 published its marker |
+| Quality gate (Phase 8) | 32/32 real dates pass; 8/8 deliberately broken copies caught; all 31 January days have `_READY.json` (30 via one manual run of the gate) |
 
 ## 7. Dashboard
 
