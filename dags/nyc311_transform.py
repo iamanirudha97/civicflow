@@ -28,13 +28,9 @@ EMR_WAITER_MAX_ATTEMPTS = 120
     start_date=pendulum.datetime(2024, 1, 1, tz="America/New_York"),
     schedule=[raw_311],
     catchup=False,
-    # Not 1: with max_active_runs=1, raw_311 events that arrive while a run is
-    # active are not run; they wait as pending events until a later run picks
-    # them up (Phase 7: 31 events gave 2 runs, then one run with 30 dates).
-    # Every event gets its own run instead; EMR jobs are still one at a time
-    # through emr_pool (1 slot, include_deferred=True), because each job
-    # rewrites the rolling trend for D..D+6. Keep this >= the largest backfill.
-    max_active_runs=32,
+    # One run at a time: each job rewrites the rolling trend for D..D+6,
+    # which must not race with another job writing the same dates.
+    max_active_runs=1,
     params={
         # Manual runs only: e.g. {"dates": ["2024-01-01"]}. Asset-triggered
         # runs leave this empty and take the dates from the raw_311 events.
