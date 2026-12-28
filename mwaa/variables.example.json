@@ -4,7 +4,9 @@
     "soda_base": "https://data.cityofnewyork.us/resource",
     "dataset_id": "erm2-nwe9",
     "page_size": 2000,
-    "request_timeout": 60
+    "request_timeout": 60,
+    "quality_min_rows": 3000,
+    "quality_max_rows": 20000
   },
   "nyc311_emr": {
     "application_id": "<emr-serverless-app-id>",

@@ -71,6 +71,9 @@ def nyc311_ingest():
         retry_delay=timedelta(minutes=2),
         retry_exponential_backoff=True,
         max_retry_delay=timedelta(minutes=15),
+        # A day takes 1-3 minutes; a hung download must not hold a
+        # socrata_pool slot forever.
+        execution_timeout=timedelta(minutes=30),
         pool="socrata_pool",
         pool_slots=1,
         outlets=[raw_311],

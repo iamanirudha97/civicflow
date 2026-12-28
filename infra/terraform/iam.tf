@@ -98,6 +98,33 @@ resource "aws_iam_role_policy" "mwaa_runtime" {
         Resource = "${aws_s3_bucket.data.arn}/nyc311/raw/*"
       },
       {
+        # nyc311_quality reads the day's curated and gold partitions.
+        Sid    = "ReadProcessedData"
+        Effect = "Allow"
+
+        Action = [
+          "s3:GetObject"
+        ]
+
+        Resource = [
+          "${aws_s3_bucket.data.arn}/nyc311/curated/*",
+          "${aws_s3_bucket.data.arn}/nyc311/gold/*"
+        ]
+      },
+      {
+        # nyc311_quality writes or removes each day's _READY.json marker.
+        Sid    = "PublishReadyMarkers"
+        Effect = "Allow"
+
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject"
+        ]
+
+        Resource = "${aws_s3_bucket.data.arn}/nyc311/published/*"
+      },
+      {
         Sid      = "CheckPublicAccessBlock"
         Effect   = "Allow"
         Action   = "s3:GetAccountPublicAccessBlock"

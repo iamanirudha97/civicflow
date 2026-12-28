@@ -52,3 +52,6 @@ airflow variables import variables.json
 cannot come from a Variable without a parse-time read. It records the value to pass when
 starting a scheduler-managed backfill of `nyc311_ingest` (UI "Max active runs", or the
 backfill API's `max_active_runs`).
+
+`nyc311_config.quality_min_rows` / `quality_max_rows` are the fixed row-count limits used by
+`nyc311_quality` (3,000 and 20,000; January 2024 ranged from 6,707 to 12,559 rows a day).
