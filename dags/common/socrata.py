@@ -55,6 +55,27 @@ def fetch_records(
 
 
 
+def fetch_latest_created_date(
+    app_token: str,
+    timeout: int = 60,
+    base_url: str = BASE_URL
+) -> str | None:
+    """Return the newest created_date the source has published, e.g. '2026-12-25T03:01:44.000'."""
+
+    response = requests.get(
+        base_url,
+        headers={"X-App-Token": app_token},
+        params={"$select": "max(created_date) AS latest"},
+        timeout=timeout
+    )
+
+    response.raise_for_status()
+
+    result = response.json()
+
+    return result[0].get("latest") if result else None
+
+
 def fetch_record_count(
     start_date: str,
     end_date: str,

@@ -1,14 +1,34 @@
 import pendulum
 from datetime import timedelta
 
-from airflow.sdk import dag, task, Variable, BaseHook, Asset
-from airflow.sdk import get_current_context
+from airflow.sdk import dag, task, get_current_context
 from airflow.providers.amazon.aws.hooks.s3 import S3Hook
 from airflow.timetables.interval import CronDataIntervalTimetable
 
-from common.ingestion import ingest_daily_records
+from common.alerts import alert_on_failure
+from common.config import (
+    AWS_CONN_ID,
+    nyc311_config,
+    raw_311,
+    soda_app_token,
+    soda_base_url,
+)
+from common.ingestion import ingest_daily_records, source_has_published
 
-raw_311 = Asset("raw_311")
+
+def _partition_date(context) -> str:
+    data_interval_start = context.get("data_interval_start")
+
+    if data_interval_start is None:
+        raise ValueError("Data interval start is missing")
+
+    return (
+        data_interval_start
+        .in_timezone("America/New_York")
+        .to_date_string()
+    )
+
+
 @dag(
     dag_id="nyc311_ingest",
     start_date=pendulum.datetime(
@@ -20,9 +40,31 @@ raw_311 = Asset("raw_311")
     ),
     catchup=False,
     max_active_runs=1,
+    default_args={"on_failure_callback": alert_on_failure},
     tags=["civicflow", "ingestion", "nyc311"]
 )
 def nyc311_ingest():
+
+    # Wait until the city has published the whole day. Reschedule mode frees
+    # the worker slot between checks. Historical days pass on the first check.
+    @task.sensor(
+        poke_interval=30 * 60,
+        timeout=48 * 60 * 60,
+        mode="reschedule",
+        retries=3,
+        retry_delay=timedelta(minutes=5),
+    )
+    def wait_for_source_publish() -> bool:
+        context = get_current_context()
+        partition_date = _partition_date(context)
+        config = nyc311_config()
+
+        return source_has_published(
+            partition_date,
+            soda_app_token(),
+            timeout=int(config["request_timeout"]),
+            base_url=soda_base_url(config)
+        )
 
     @task(
         retries=3,
@@ -35,39 +77,16 @@ def nyc311_ingest():
     )
     def ingest():
         context = get_current_context()
+        partition_date = _partition_date(context)
+        config = nyc311_config()
 
-        data_interval_start = context.get("data_interval_start")
+        app_token = soda_app_token()
+        base_url = soda_base_url(config)
+        page_size = int(config["page_size"])
+        timeout = int(config["request_timeout"])
+        bucket_name = config["bucket"]
 
-        if data_interval_start is None:
-            raise ValueError("Data interval start is missing")
-
-        partition_date = (
-            data_interval_start
-            .in_timezone("America/New_York")
-            .to_date_string()
-        )
-
-        connection = BaseHook.get_connection("nyc311_soda")
-
-        app_token = connection.password
-        host = connection.host
-
-        if not host:
-            raise ValueError("Socrata host is missing")
-        
-        base_url = (
-            f"{host.rstrip('/')}"
-            "/resource/erm2-nwe9.json"
-        )
-
-        if not app_token:
-            raise ValueError("Socrata app token is missing")
-
-        page_size = int(Variable.get("nyc311_page_size"))
-        timeout = int(Variable.get("nyc311_request_timeout"))
-        bucket_name = Variable.get("nyc311_data_bucket")
-
-        s3_hook = S3Hook(aws_conn_id="aws_default")
+        s3_hook = S3Hook(aws_conn_id=AWS_CONN_ID)
         s3_client = s3_hook.get_conn()
 
         print(f"Partition date: {partition_date}")
@@ -95,7 +114,7 @@ def nyc311_ingest():
         print(f"Ingestion completed: {result}")
         return result
 
-    ingest()
+    wait_for_source_publish() >> ingest()
 
 
 nyc311_ingest()

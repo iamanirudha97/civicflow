@@ -33,7 +33,8 @@ def resolution_by_type(df: DataFrame) -> DataFrame:
         )
         .groupBy("created_date", "complaint_type")
         .agg(
-            F.avg("resolution_hours").alias("avg_resolution_hours"),
+            # Rounded: float sums vary in the last digits between runs.
+            F.round(F.avg("resolution_hours"), 2).alias("avg_resolution_hours"),
             F.percentile_approx(
                 "resolution_hours", 0.5
             ).alias("median_resolution_hours"),
@@ -52,7 +53,8 @@ def resolution_by_agency(df: DataFrame) -> DataFrame:
         )
         .groupBy("created_date", "agency")
         .agg(
-            F.avg("resolution_hours").alias("avg_resolution_hours"),
+            # Rounded: float sums vary in the last digits between runs.
+            F.round(F.avg("resolution_hours"), 2).alias("avg_resolution_hours"),
             F.percentile_approx(
                 "resolution_hours", 0.5
             ).alias("median_resolution_hours"),
@@ -74,7 +76,8 @@ def status_mix(df: DataFrame) -> DataFrame:
             F.count(
                 F.when(
                     F.col("status").isin(
-                        "OPEN", "IN PROGRESS", "PENDING"
+                        "OPEN", "IN PROGRESS", "PENDING",
+                        "ASSIGNED", "STARTED"
                     ),
                     1
                 )

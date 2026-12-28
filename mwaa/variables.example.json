@@ -1,0 +1,17 @@
+{
+  "nyc311_config": {
+    "bucket": "civicflow-data-<acct>",
+    "soda_base": "https://data.cityofnewyork.us/resource",
+    "dataset_id": "erm2-nwe9",
+    "page_size": 2000,
+    "request_timeout": 60
+  },
+  "nyc311_emr": {
+    "application_id": "<emr-serverless-app-id>",
+    "job_role_arn": "arn:aws:iam::<acct>:role/civicflow-emr-execution-role",
+    "spark_script": "s3://civicflow-artifacts-<acct>/spark/transform.py",
+    "py_files": "s3://civicflow-artifacts-<acct>/spark/aggregate.zip",
+    "spark_submit_parameters": "--conf spark.driver.cores=2 --conf spark.driver.memory=4g --conf spark.executor.cores=2 --conf spark.executor.memory=4g --conf spark.executor.instances=1 --conf spark.dynamicAllocation.initialExecutors=1 --conf spark.dynamicAllocation.maxExecutors=2",
+    "backfill_max_active_runs": 2
+  }
+}

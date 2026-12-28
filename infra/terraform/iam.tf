@@ -250,6 +250,17 @@ resource "aws_iam_role_policy" "emr_runtime" {
         Resource = "${aws_s3_bucket.artifacts.arn}/spark/*"
       },
       {
+        Sid    = "WriteJobLogs"
+        Effect = "Allow"
+
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject"
+        ]
+
+        Resource = "${aws_s3_bucket.data.arn}/nyc311/logs/*"
+      },
+      {
         Sid    = "ReadRawData"
         Effect = "Allow"
 
