@@ -76,14 +76,17 @@ def main() -> None:
         state = mwaa.upsert("variables", key, {"key": key, "value": json.dumps(value)})
         print(f"variable   {key}: {state}")
 
+    # include_deferred: a deferred task (waiting on EMR in the triggerer) keeps
+    # its slot, so emr_pool really allows one running EMR job at a time.
     pools = {
-        "socrata_pool": (2, "Limits concurrent NYC 311 Socrata ingestion tasks"),
-        "emr_pool": (1, "One EMR Serverless transform job at a time"),
+        "socrata_pool": (2, False, "Limits concurrent NYC 311 Socrata ingestion tasks"),
+        "emr_pool": (1, True, "One EMR Serverless transform job at a time"),
     }
-    for name, (slots, description) in pools.items():
+    for name, (slots, include_deferred, description) in pools.items():
         state = mwaa.upsert(
             "pools", name,
-            {"name": name, "slots": slots, "description": description},
+            {"name": name, "slots": slots, "description": description,
+             "include_deferred": include_deferred},
         )
         print(f"pool       {name} ({slots}): {state}")
 
