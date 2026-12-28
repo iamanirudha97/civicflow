@@ -1,6 +1,33 @@
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 BASE_URL = "https://data.cityofnewyork.us/resource/erm2-nwe9.json"
+
+# Per-request retry for transient errors: a 429 or 5xx on page 5 retries
+# page 5 instead of failing the task and re-downloading pages 1-4. Waits
+# 2, 4, 8, 16 s (capped at 120 s) or the server's Retry-After header.
+# After the last try the error is raised, and the Airflow task retry (with
+# exponential backoff) is the second safety net.
+RETRY = Retry(
+    total=5,
+    backoff_factor=2,
+    backoff_max=120,
+    status_forcelist=(429, 500, 502, 503, 504),
+    allowed_methods=frozenset(["GET"]),
+    respect_retry_after_header=True,
+    raise_on_status=False,
+)
+
+
+def _get(url: str, headers: dict, params: dict, timeout: int) -> requests.Response:
+    with requests.Session() as session:
+        session.mount("https://", HTTPAdapter(max_retries=RETRY))
+        session.mount("http://", HTTPAdapter(max_retries=RETRY))
+        response = session.get(url, headers=headers, params=params, timeout=timeout)
+
+    response.raise_for_status()
+    return response
 
 
 def fetch_records(
@@ -29,14 +56,7 @@ def fetch_records(
             "$offset": offset
         }
 
-        response = requests.get(
-            base_url,
-            headers=headers,
-            params=params,
-            timeout=timeout
-        )
-
-        response.raise_for_status()
+        response = _get(base_url, headers=headers, params=params, timeout=timeout)
         records = response.json()
 
         print(
@@ -62,14 +82,12 @@ def fetch_latest_created_date(
 ) -> str | None:
     """Return the newest created_date the source has published, e.g. '2026-12-25T03:01:44.000'."""
 
-    response = requests.get(
+    response = _get(
         base_url,
         headers={"X-App-Token": app_token},
         params={"$select": "max(created_date) AS latest"},
-        timeout=timeout
+        timeout=timeout,
     )
-
-    response.raise_for_status()
 
     result = response.json()
 
@@ -96,14 +114,7 @@ def fetch_record_count(
         )
     }
 
-    response = requests.get(
-        base_url,
-        headers=headers,
-        params=params,
-        timeout=timeout
-    )
-
-    response.raise_for_status()
+    response = _get(base_url, headers=headers, params=params, timeout=timeout)
 
     result = response.json()
 

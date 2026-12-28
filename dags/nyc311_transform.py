@@ -3,10 +3,6 @@ from datetime import timedelta
 import pendulum
 
 from airflow.sdk import Param, dag, get_current_context, task
-from airflow.providers.amazon.aws.operators.emr import (
-    EmrServerlessStartJobOperator,
-)
-
 from common.alerts import alert_on_failure
 from common.config import (
     AWS_CONN_ID,
@@ -17,10 +13,12 @@ from common.config import (
     nyc311_config,
     raw_311,
 )
+from common.emr import EmrServerlessJobOperator
 
 # How long one EMR job may take before the task fails: 30 s x 120 = 1 hour.
 EMR_WAITER_DELAY_SECONDS = 30
 EMR_WAITER_MAX_ATTEMPTS = 120
+EMR_JOB_TIMEOUT_MINUTES = EMR_WAITER_DELAY_SECONDS * EMR_WAITER_MAX_ATTEMPTS // 60
 
 
 @dag(
@@ -85,6 +83,10 @@ def nyc311_transform():
                         ),
                     }
                 },
+                # EMR stops the job itself after the same hour Airflow waits,
+                # instead of the 12-hour AWS default, even if Airflow lost
+                # track of it.
+                "config": {"executionTimeoutMinutes": EMR_JOB_TIMEOUT_MINUTES},
             }
             for day in dates
         ]
@@ -92,7 +94,9 @@ def nyc311_transform():
     # One mapped task instance per date, run one after another. Deferrable:
     # while EMR runs, the wait happens in the triggerer, not a worker slot.
     # The operator returns the EMR job run id, which lands in XCom.
-    run_spark = EmrServerlessStartJobOperator.partial(
+    # EmrServerlessJobOperator fixes the provider's failure path (see
+    # common/emr.py): the alert names the job and EMR's error.
+    run_spark = EmrServerlessJobOperator.partial(
         task_id="run_spark",
         aws_conn_id=AWS_CONN_ID,
         deferrable=True,

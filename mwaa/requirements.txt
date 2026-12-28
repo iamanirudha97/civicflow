@@ -1,5 +1,6 @@
-# MWAA installs these on every worker. Airflow 3.3.1 on MWAA already ships the
-# Amazon and HTTP providers and requests, which is all the DAGs import, so no
-# extra packages are needed. The constraint file pins anything added here to
-# versions tested with Airflow 3.3.1.
+# MWAA installs these on every worker. Airflow 3.3.1 on MWAA ships the Amazon
+# and HTTP providers and requests. pyarrow is listed because nyc311_quality
+# reads Parquet in the worker and no default MWAA package depends on it. The
+# constraint file pins it to the version tested with Airflow 3.3.1 (25.0.0).
 --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.3.1/constraints-3.12.txt"
+pyarrow

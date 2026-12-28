@@ -4,7 +4,8 @@ Everything here is read inside tasks, never at DAG-parse time, so the
 scheduler does not hit the metadata DB for Variables on every parse.
 
 Variables (JSON, see mwaa/variables.example.json):
-  nyc311_config - bucket, SODA base URL, dataset id, page size, timeout
+  nyc311_config - bucket, SODA base URL, dataset id, page size, timeout,
+                  quality row-count limits (quality_min_rows/max_rows)
   nyc311_emr    - EMR Serverless app id, job role, script paths, Spark settings
 
 Connections (see mwaa/connections.md):
